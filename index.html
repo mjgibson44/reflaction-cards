@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReflActions</title>
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --text: #2d2a26;
+    --text-light: #6b6560;
+    --card-bg: #fff;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --cat-0: #4a7396;
+    --cat-1: #96724a;
+    --cat-2: #75607f;
+    --cat-3: #4a8065;
+    --cat-4: #96595a;
+    --cat-5: #96804a;
+    --cat-6: #4a7a72;
+    --cat-random: #6b6b6b;
+    --cat-0-light: #f0f5fa;
+    --cat-1-light: #faf3ec;
+    --cat-2-light: #f4f0f7;
+    --cat-3-light: #eef7f2;
+    --cat-4-light: #faf0f0;
+    --cat-5-light: #faf6ec;
+    --cat-6-light: #eff6f4;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 768px;
+    margin: 0 auto;
+    padding: 24px 0;
+  }
+
+  #list-view { margin-top: 0; }
+
+  header {
+    text-align: center;
+    padding: 32px 0 16px;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  header p {
+    color: var(--text-light);
+    margin-top: 8px;
+    font-size: 1.05rem;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Category Grid */
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 24px;
+  }
+
+  .category-card {
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    text-align: center;
+    color: #fff;
+    border: none;
+  }
+
+  .category-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  }
+
+  .category-card .icon {
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 48px;
+  }
+
+  .category-card .icon svg {
+    width: 40px;
+    height: 40px;
+    fill: #fff;
+  }
+
+  .category-card .name {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .cat-0 { background: var(--cat-0); }
+  .cat-1 { background: var(--cat-1); }
+  .cat-2 { background: var(--cat-2); }
+  .cat-3 { background: var(--cat-3); }
+  .cat-4 { background: var(--cat-4); }
+  .cat-5 { background: var(--cat-5); }
+  .cat-6 { background: var(--cat-6); }
+  .cat-random { background: var(--cat-random); }
+
+  /* Sticky list header */
+  .list-sticky-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 14px 0;
+    color: #fff;
+    width: 100vw;
+    margin-left: calc(-50vw + 50%);
+  }
+
+  .list-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 768px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0;
+  }
+
+  .choose-cat-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    border-radius: 40px;
+    padding: 8px 18px;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+
+  .choose-cat-btn:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  .header-icon svg {
+    width: 22px;
+    height: 22px;
+    fill: #fff;
+    display: block;
+  }
+
+  .list-header-row h2 {
+    font-size: 1.15rem;
+    font-weight: 500;
+  }
+
+  /* Sub-header (mobile only) */
+  .list-sub-header {
+    text-align: left;
+    color: var(--text-light);
+    font-size: 1.15rem;
+    padding: 14px 0 4px;
+  }
+
+  /* Empty state placeholder (desktop only) */
+  .side-empty {
+    display: none;
+  }
+
+  /* Question list items */
+  .question-list-body {
+    padding-top: 8px;
+  }
+
+  .question-item {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.12s;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .question-item:hover {
+    transform: translateX(4px);
+  }
+
+  .question-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .q-number {
+    font-weight: 700;
+    color: var(--text-light);
+    flex-shrink: 0;
+    min-width: 24px;
+  }
+
+  .q-text {
+    flex: 1;
+  }
+
+  /* Random from category (bottom of list) */
+  .random-cat-btn {
+    display: block;
+    width: 100%;
+    margin: 0 0 12px;
+    background: var(--card-bg);
+    color: var(--text);
+    border: none;
+    padding: 20px 24px;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.12s;
+    text-align: center;
+  }
+
+  .random-cat-btn:hover {
+    transform: translateX(4px);
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 32px 28px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+    max-width: 800px;
+    width: 100%;
+    height: calc(100vh - 48px);
+    overflow-y: auto;
+    position: relative;
+    animation: modalIn 0.2s ease-out;
+    display: flex;
+    flex-direction: column;
+    padding: 48px;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.95) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-light);
+    line-height: 1;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+
+  .modal-close:hover {
+    color: var(--text);
+    background: #f0ece7;
+  }
+
+
+  /* Reflect container (styled like learning action) */
+  .reflect-container {
+    padding: 20px;
+    background: var(--modal-card-bg, #f8f6f3);
+    border-radius: 12px;
+    border-left: 4px solid var(--modal-card-border, var(--text));
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+
+  .modal-cat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-light);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .modal-cat-label svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--text-light);
+  }
+
+  .section-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--modal-card-border, var(--text));
+    margin-bottom: 10px;
+  }
+
+  .reflect-container h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--modal-card-border, var(--text));
+    margin-bottom: 10px;
+  }
+
+  .reflect-container p {
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .reveal-btn {
+    background: none;
+    border: 2px solid var(--text);
+    color: var(--text);
+    padding: 10px 24px;
+    border-radius: 40px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .reveal-btn:hover {
+    background: var(--text);
+    color: #fff;
+  }
+
+  .learning-action-content {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding: 20px;
+    background: var(--modal-card-bg, #f8f6f3);
+    border-radius: 12px;
+    border-left: 4px solid var(--modal-card-border, var(--text));
+    line-height: 1.7;
+    display: none;
+  }
+
+  .learning-action-content.visible { display: block; }
+
+  .learning-action-content h3,
+  .ensure-content > h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--modal-card-border, var(--text));
+    margin-bottom: 10px;
+  }
+
+  .ensure-btn {
+    display: none;
+    margin-top: 0;
+    background: none;
+    border: 2px solid var(--text);
+    color: var(--text);
+    padding: 10px 24px;
+    border-radius: 40px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .ensure-btn.visible { display: inline-block; }
+
+  .ensure-btn:hover {
+    background: var(--text);
+    color: #fff;
+  }
+
+  .ensure-content {
+    margin-top: 0;
+    padding: 20px;
+    background: var(--modal-card-bg, #f8f6f3);
+    border-radius: 12px;
+    border-left: 4px solid var(--modal-card-border, var(--text));
+    line-height: 1.7;
+    display: none;
+  }
+
+  .ensure-content.visible { display: block; }
+
+  .ensure-content .ensure-item {
+    margin-bottom: 14px;
+  }
+
+  .ensure-content .ensure-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .ensure-content .ensure-item strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-light);
+    font-weight: 600;
+  }
+
+  .detail-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 24px;
+    gap: 8px;
+  }
+
+  .detail-nav button {
+    background: none;
+    border: 1px solid #ddd;
+    border-radius: 40px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    color: var(--text-light);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .detail-nav button:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .detail-nav .random-modal-btn {
+    border-color: var(--text);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .detail-nav .random-modal-btn:hover {
+    background: var(--text);
+    color: #fff;
+  }
+
+  @media (max-width: 500px) {
+    .category-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .category-card { padding: 20px 14px; }
+    header h1 { font-size: 1.6rem; }
+    .question-item { padding: 16px 18px; }
+    .modal-card { padding: 24px; height: calc(100vh - 32px); }
+    .modal-overlay { padding: 16px; }
+    .detail-nav button { padding: 10px 12px; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Home: Category Grid -->
+  <div id="home-view" class="view active">
+    <header>
+      <h1>ReflActions</h1>
+      <p>Reflect. Act. Grow.</p>
+    </header>
+    <div class="category-grid" id="category-grid"></div>
+  </div>
+
+  <!-- Category: Question List -->
+  <div id="list-view" class="view">
+    <div class="list-sticky-header" id="list-sticky-header">
+      <div class="list-header-row">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="header-icon" id="list-icon"></span>
+          <h2 id="list-title"></h2>
+        </div>
+        <button class="choose-cat-btn" id="list-back-btn">Choose Category</button>
+      </div>
+    </div>
+    <p class="list-sub-header">Click a question to reflect on</p>
+    <div class="question-list-body">
+      <div id="question-list"></div>
+      <button class="random-cat-btn" id="random-cat-btn">Random from this category</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for question detail -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-card">
+    <button class="modal-close" id="modal-close">&#x2715;</button>
+    <div class="modal-cat-label" id="modal-cat-label"></div>
+    <div class="reflect-container">
+      <h3>Reflect on...</h3>
+      <p id="modal-question"></p>
+    </div>
+    <button class="reveal-btn" id="reveal-btn">Ideas for Actions</button>
+    <div class="learning-action-content" id="learning-action">
+      <h3>Ideas for Actions</h3>
+      <p id="learning-action-text"></p>
+    </div>
+    <button class="ensure-btn" id="ensure-btn">Ensure it happens</button>
+    <div class="ensure-content" id="ensure-content">
+      <h3>Ensure it happens</h3>
+      <div class="ensure-item"><strong>Make it yours.</strong>How will you adapt this action so it fits your personality, schedule, and real-world context? Customize the action to fit you.</div>
+      <div class="ensure-item"><strong>How to remember to do it.</strong>You could set a reminder, ask someone to hold you accountable, or make it part of another habit you have during the day.</div>
+      <div class="ensure-item"><strong>Congratulate yourself.</strong>When you complete the action, congratulate yourself. This strengthens the habit, and makes repetition more likely.</div>
+      <div class="ensure-item"><strong>What could get in the way of completing this action?</strong>What thoughts, emotions, or situations might block your success? Decide in advance how you will prevent this roadblock.</div>
+    </div>
+    <div class="detail-nav">
+      <button id="prev-btn">&#x2039; Previous</button>
+      <button id="random-modal-btn" class="random-modal-btn">Random</button>
+      <button id="next-btn">Next &#x203A;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {
+    name: "Enabling Collaboration",
+    icon: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>',
+    questions: [
+      { q: "How well do you help create a positive team environment within your team/group?", a: "Think of different actions you will do to create inclusion in your next group effort (e.g. Ask for someone\u2019s ideas, offer help, offer encouragement, recognize someone\u2019s contribution). Pick one action to do, and when that is done pick another one." },
+      { q: "What do you do to make sure that everyone in the group feels included?", a: "Sometimes sarcasm is used in team settings and people label it as \u2018humour\u2019. But sarcasm is hurtful and is often used to cover insecurity, anger or social awkwardness. It is also easily misinterpreted in multi-cultural settings. Choose to not use sarcasm." },
+      { q: "When disagreements occur; what do you do? What was your learning?", a: "Identify some ways to get better at resolving disagreements (e.g. listen and ask questions, start from where you agree, be open to risk, be open to the ideas of others, be willing to be wrong). Pick one action to practice next time conflict arises." },
+      { q: "How do you share your ideas while also listening openly to others in the group?", a: "In the next group discussion, practice asking others for their input before giving your own ideas (seek first to understand). Bonus: This also builds stronger relationships." },
+      { q: "What do you do to build trust with others?", a: "Commit to one action that you will take to increase trust with someone (e.g. do what you say you will do \u2013 be dependable; have their best interests at heart; be first to extend trust rather than wait for it from others; be authentic \u2013 be who you are)." },
+      { q: "What do you do to create a positive and supportive team atmosphere?", a: "In your next team make an effort to recognize others to keep morale high. Saying something simple like \u201Cgood idea\u201D or \u201CI hadn\u2019t thought of that\u201D is easy. You can also recognize their skills, values or qualities (e.g., creativity, honesty, cleverness, kindness)." },
+      { q: "What will you do differently next time you work in a team?", a: "Write down how you will apply your learning in your next group activity (e.g. help the group to identify goals, do what you say you will do, share information, ask for or offer help, celebrate accomplishments, adapt to change)." },
+      { q: "What did you learn about working with people who have different styles than your own?", a: "Identify one way you can improve collaboration with people who work differently (e.g., being more patient, asking a question to understand better, putting yourself in another person\u2019s position, not being defensive)." },
+      { q: "When have you asked for help or offered help to others in a team? How did this affect collaboration in the group?", a: "Write down one way you can feel comfortable asking for help in the future. For example, sometimes people don\u2019t ask for help because they think it shows weakness. But two heads are always better than one. It is a sign of strength and intelligence to ask for that second opinion." },
+      { q: "What can you do to help organize a group (defining what to do, making decisions, prioritizing, dividing up the work)? How can this help or hinder the group?", a: "One idea is to determine what everyone\u2019s strengths and preferences are. Then divide the tasks based on those. Use the diversity of everyone\u2019s talents and motivations to create the best outcome." },
+      { q: "When you are in a group observe how the people communicate? What could be improved?", a: "One simple thing you can do to improve communication is to summarize, in your own words, what you heard \u2013 clarify what is happening in the group to see if everyone is seeing it that way. Or ask a question that deepens the understanding. Or step back and observe what information is missing that could move the group forward." },
+      { q: "How is working together better or worse than working individually?", a: "Write down one advantage of teamwork that you will apply in your next group activity." }
+    ]
+  },
+  {
+    name: "Positive Perseverance",
+    icon: '<svg viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z"/></svg>',
+    questions: [
+      { q: "Describe a moment when you felt overwhelmed or felt like giving up. How did you handle that moment?", a: "Think about one strategy you used to keep going and use it next time you\u2019re overwhelmed. What other ways can you motivate yourself to keep going? It is also a good idea to ask others what they do." },
+      { q: "How did you manage your emotions during tough times?", a: "Write down a method to help you stay calm next time you\u2019re feeling stressed (e.g. deep and relaxed breathing, ask for help, break task into smaller steps, set a short-term achievable milestone, think about the longer-term goal, visualize success, be patient)." },
+      { q: "Identify a specific challenge you overcame through perseverance. What did you learn from that experience?", a: "Think of a challenge you have in your life right now. How can applying perseverance help with that challenge?" },
+      { q: "How did the support (or lack of support) from others affect your ability to keep going?", a: "When you are challenged think about who you can ask for support. Do you see someone else being challenged? What support will you provide to them?" },
+      { q: "When things didn\u2019t go as planned, how did it affect your optimism or pessimism?", a: "Next time you are feeling negative, focus on one small victory to help maintain a positive outlook. And set one small next step that you can achieve." },
+      { q: "What role did self-discipline play in your ability to persevere through challenges?", a: "Identify one self-discipline habit you want to build for future perseverance (e.g. keep going after setbacks, stay positive, learn from failure, practice patience, reward yourself, seek support)." },
+      { q: "How did you balance persistence with knowing when to seek help?", a: "Think about a time that you didn\u2019t ask for help. What thought or belief got in the way of that? What shift in perspective could help you ask for help next time?" },
+      { q: "Describe a situation where your perseverance inspired others or where someone\u2019s perseverance inspired you.", a: "How can you be a role model for perseverance in future team challenges (e.g. contribute ideas, just jump in and get started, keep going after setbacks, visualize success, stay positive)." },
+      { q: "What did you discover about your own strengths and limits through persevering in difficult situations?", a: "Plan how you will recognize and respect your limits next time you face a challenge. What other ways will you use to expand your limits?" },
+      { q: "What role did patience play in your ability to persevere?", a: "Practice Patience: Understand that some goals take time, and it\u2019s okay to move slowly. Give yourself credit for the small steps along the way and feel good about the journey." },
+      { q: "Reflect on how celebrating small steps toward a goal impacts perseverance.", a: "Write down one step you can celebrate for a goal that you are working towards." },
+      { q: "When you are in a challenging situation what thoughts are running through your head?", a: "Imagine what you DO want to happen rather than what you don\u2019t want to happen. Visualize success rather than worry about the bad things that could happen. We all have imagination \u2013 and use yours to imagine what you want. Elite athletes imagine success because it works." }
+    ]
+  },
+  {
+    name: "Building Self-Confidence",
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+    questions: [
+      { q: "Next time you are afraid to do something stop for a moment and think about what is driving you to be afraid. Explore it.", a: "A fear is like a scary dark cave. When something scares you, it often feels much worse than it actually is because it\u2019s unknown. But when you take the time to \u201Cshine a light\u201D on that fear\u2014by learning more about it, talking about it, or facing it\u2014fear starts to lose its power. Just like the cave isn\u2019t as frightening when you can see what\u2019s inside, your fears can seem less intimidating when you understand them better. Sometimes they even go away entirely. Nelson Mandela: \u201CI learned that courage was not the absence of fear, but the triumph over it. The brave man is not he who does not feel afraid, but he who conquers that fear.\u201D" },
+      { q: "Think of a time when you stepped out of your comfort zone. How did that impact your self-confidence?", a: "Find something new to try that feels just a little out of your comfort zone. That might seem a little scary at first but each time you push through fear you become more confident because you prove to yourself that you can handle difficult situations. Over time, this builds your self-belief, making it easier to tackle even bigger challenges in the future." },
+      { q: "Describe an example of when your confidence grew because you challenged yourself?", a: "What phrase do you want to tell yourself when approaching a new challenge (e.g. This is an opportunity for learning. It will be good to take a first step. It\u2019s okay to make a mistake because it proves I am pushing myself)?" },
+      { q: "In what ways does reflecting on your successes or strengths influence confidence?", a: "For one month have a daily practice of remembering what you did well that day. Remember to give yourself credit for the small things (e.g., an act of kindness, exercising) that you do, as well as the larger accomplishments. This positive focus boosts your confidence as it reminds you about your strengths and that you are capable of accomplishing your goals." },
+      { q: "What do you do in situations where you doubt yourself?", a: "Imagine what you DO want to happen rather than what you DON\u2019T want to happen. Often when people doubt themselves they imagine all the bad things that could happen if they perform poorly. \u201CWhat if I make a mistake?\u201D. Instead of using your imagination to dream up scary, bad things you are afraid of, why not picture what you do want to happen. The future is unknown anyway, so use your wonderful imagination to visualize the future you want." },
+      { q: "How does taking on new responsibilities impact your self-confidence?", a: "A good action is to start small, like leading a group activity or organizing a task, and gradually take on bigger roles. With each experience, you\u2019ll see how much you\u2019re capable of, and this can make you more confident in other areas of your life." },
+      { q: "How did you handle mistakes or setbacks, and what impact did that have on your confidence?", a: "\u201CAnyone who has never made a mistake has never tried anything new.\u201D Albert Einstein. It is important to remember that mistakes are not \u2018bad\u2019 and you are not \u2018bad\u2019 for making a mistake. If you never make a mistake it could mean that you aren\u2019t challenging yourself, or you aren\u2019t taking enough risk. Each mistake teaches you something new, and the more you learn from them, the more confident and skilled you become. So going forward have a positive mindset about mistakes. When you make a mistake give yourself credit for having the courage to try. Look for the learning in the mistake and definitely don\u2019t feel badly." },
+      { q: "Think about what you say to yourself (e.g., I can do this, I can\u2019t, I am a good learner, etc.). Does your self-talk help or hinder your self-confidence?", a: "Be your own best friend. Here is a rule: Don\u2019t say anything to yourself that you wouldn\u2019t say to your best friend. For example, if you wouldn\u2019t say \u201CYou\u2019re an idiot\u201D to someone that you love then why would you say it to yourself? Treat yourself with the same love and respect that you treat others." },
+      { q: "How did learning a new skill help you feel more confident?", a: "When you learn a new skill in one area, it can boost your confidence in other parts of your life. With courage, effort and practice, you can improve at anything. Your action now is to find a challenge (e.g., new sport, musical instrument, blog, tutoring) so that you can feel accomplishment in that area and further boost your confidence." },
+      { q: "What can you do to continue building your self-confidence?", a: "You know yourself better than anyone. Often you are the best judge of what will be the best action for you to take. Take a moment and think about your self-confidence and what change would benefit you the most. What is one action you will take that would increase your confidence?" },
+      { q: "How comfortable are you to share your thoughts in a group?", a: "If you want to get more confident sharing your thoughts, start by reminding yourself that your ideas matter. Everyone has unique perspectives and sharing yours can help others see things in a new way. Try starting small by speaking up once during a conversation or asking a question. With practice, you\u2019ll feel more comfortable and realize that most people appreciate your input. The more you do it, the easier it will become to share your thoughts without hesitation." },
+      { q: "Do you find yourself comparing your abilities to others? How does that impact your confidence?", a: "Here is a rule you can use: Never compare yourself to anyone else. Often that is like comparing our blooper reel with someone else\u2019s highlight reel. There are always people that will be better than you at something and worse than you at something. It just doesn\u2019t matter. We all have different strengths and weaknesses, and you are valuable how you are. You don\u2019t have to be someone different. So anytime you catch yourself comparing yourself just stop. Instead compare yourself to yourself. How are you different than you were a year ago? Are you working towards your goals? Are you behaving in a way that makes you proud?" }
+    ]
+  },
+  {
+    name: "Expanding Self-Awareness",
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>',
+    questions: [
+      { q: "How are you different now than you were a year or two ago?", a: "Write down some challenges you have faced in the last couple of years. Then ask yourself what strengths helped you get through those situations\u2014maybe it was patience, asking for help, or staying positive. What actions did you take that worked? The next time you face a challenge, look back on these past experiences and try to apply what worked before. Maybe you learned that staying calm helps, or that asking for help is okay when things get tough or that being adaptable worked. The challenging situations may change but you can re-use what has worked." },
+      { q: "Describe a time when you became more aware of your strengths and areas for improvement?", a: "After identifying some of your strengths, set a personal goal to make this strength even stronger. For example, if you\u2019re good at staying organized challenge yourself to participate in a group project that will push you further in those skills. Research shows that focusing on improving strengths rather than weaknesses often leads to faster personal growth and greater success. This is because people are more likely to feel motivated, confident, and less stressed when building on their natural talents. Review your development goals and progress regularly. Asking for feedback could also be a great step to continue improving." },
+      { q: "Think of a recent challenging situation. How did your feelings throughout that help you understand yourself better?", a: "One action you can take is to remind yourself that life is challenging and sometimes painful and that growth doesn\u2019t happen without challenges. Resist judging painful emotions as \u2018bad\u2019 and think of it as a normal part of life. Remember a time when you faced something difficult and think about how it made you stronger or taught you something important about yourself. You can also keep a journal to track your feelings and the lessons you learn from tough situations. Over time, you\u2019ll see that pain is temporary, but the growth you get from it lasts and makes you more resilient." },
+      { q: "How do you react when something makes you feel uncomfortable or nervous? What did that teach you about yourself?", a: "One action that can help you grow from this reflection is to put yourself in small, uncomfortable situations and track how you react. For example, if speaking up in class/meeting makes you nervous, set a goal to raise your hand once during a discussion. Afterward, write down how you felt, how you reacted, and what you learned about yourself. By gradually facing these uncomfortable moments, you\u2019ll build confidence and learn to handle bigger challenges. Each time you reflect on your growth, it will become easier to see how stepping outside your comfort zone helps you grow stronger." },
+      { q: "What did you learn about your values (e.g., learning, challenge, accomplishment, courage, honesty, respect, compassion, responsibility, generosity, kindness, courage etc.) through the choices you made during the last year?", a: "For two of your values, how will they influence your decisions in different situations (e.g. a value of kindness may make it difficult to say \u2018no\u2019 to a friend. A value of creativity might encourage a unique approach on a project)?" },
+      { q: "How did the things you told yourself (your inner thoughts) in a recent challenge affect how you saw and handled the challenge?", a: "We start by observing what is happening, but then we quickly add our own assumptions, and interpretations about what \u2018is really going on\u2019. This can lead to feelings and decisions that aren\u2019t based on truth. Let\u2019s say you see two friends talking and laughing, but they stop when you walk by. You might assume they were talking about you and feel upset. What you actually saw is that they were talking, but you added your own assumption that it was about you. In reality, they could have been talking about anything. By realizing you don\u2019t have to add assumptions, you can avoid unnecessary worry. For the next month respond to just the facts, without adding to it." },
+      { q: "How did moments of solitude or quiet reflection contribute to your self-awareness?", a: "Your action is to spend at least 10 minutes a day in quiet reflection (eg. journaling, art, walking in nature). Studies have shown that it helps improve focus, problem-solving, decision-making, and emotional balance and reflection reduces stress. By practicing regular quiet reflection, you build a stronger sense of control over your thoughts and decisions." },
+      { q: "Reflect on how you receive feedback or criticism. What do you like, and dislike, about how you handle that?", a: "Handling feedback and criticism is an important skill for growth. Instead of becoming defensive or focusing on the negative feelings that criticism can bring, see feedback as a gift. Someone is offering ideas to help you grow to be the best person you can be! Stay calm and open-minded, even if the criticism feels harsh. Listen carefully to understand the message fully before reacting. Ask questions to get more details. Take time to reflect on the feedback before responding, focusing on how it can help you improve. Thank the person for their input. And you can then decide whether to ignore the feedback or make a change." },
+      { q: "Think of an experience that you would call \u201Cthe best\u201D? Why was that the best?", a: "When something feels like \u201Cthe best,\u201D it\u2019s often because it lets you be yourself in some way. Maybe it makes you feel confident, creative, challenged, included, or valued. These moments show you what really matters to you. Think about how you can create more experiences like this in the future\u2014ones that bring out the best in you and make you feel good about yourself. How can you make that happen more often?" },
+      { q: "Think of a time when your ideas were different from someone else\u2019s (e.g., maybe you disagreed about something?). What did you learn about what is important to you?", a: "Handling conflict is an important skill. Start paying attention to how you feel when you disagree with someone. Notice if certain things\u2014like feeling misunderstood, disrespected, or ignored\u2014make you upset or defensive. Once you figure out your triggers, practice taking a deep breath and pausing before reacting. This pause gives you time to think instead of responding emotionally. When you\u2019re calm, try explaining how you feel without blaming the other person. Over time, this will help you manage conflict more calmly and understand your emotions better." },
+      { q: "How does social media affect how you see yourself and your confidence?", a: "Ask yourself if social media is adding to or taking away from your happiness, confidence, and self-worth. If you want to make changes, think about adjusting your social media habits. For example, you could decide to avoid comparing yourself to others, limit your time on social media, or stop following accounts that negatively impact your self-esteem. Making these changes can help you have a more positive experience online and better support your personal growth." },
+      { q: "How important is personal growth to you? Do you try to change things about yourself on purpose?", a: "It\u2019s important to always work on becoming the best version of yourself. Start by writing down one thing you\u2019d like to improve and plan a first step toward that change. Since you know yourself better than anyone, you can probably come up with a good action, but it also helps to ask someone you trust for advice. People often focus on \u201Cweaknesses\u201D when it comes to self-improvement, but don\u2019t forget\u2014developing your strengths is more important. Focus on what you\u2019re already good or almost good at and think about how to get even better at it." },
+      { q: "What is your response when something negative happens (e.g., you make a mistake, someone says something offensive, something doesn\u2019t go the way you want)?", a: "You can\u2019t always change the situation, but you can always choose how you react to it! No one \u2018makes\u2019 you hurt, upset or angry. You always have the choice how you respond to any situation. For example, when you make a mistake rather than blaming someone you can take responsibility for the mistake and figure out what you would do differently next time. If someone says something offensive, instead of being angry or hurt you can choose to not let what they said impact you. To learn more read Habit 1 of the Seven Habits of Highly Effective People by Stephen Covey." }
+    ]
+  },
+  {
+    name: "Mastering Fear",
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>',
+    questions: [
+      { q: "Describe a moment when fear held you back? How did you overcome that feeling?", a: "\u201CFear is not a bad thing; it\u2019s a signal that guides us to what we need to overcome.\u201D Fear can motivate us to prepare, learn, and grow, as we try to overcome challenges and avoid risks. To constructively deal with fear, acknowledge it rather than avoiding it. Change how you think about fear and understand how fear may help you. Stay calm and focus on the positive outcomes of overcoming the fear. Then break down the fear into small steps and take the first step to face the fear gradually. Seeking support from others can also provide perspective and encouragement." },
+      { q: "How do you manage your fear in challenging situations?", a: "You can choose to control a fear rather than letting it control you. One thing to avoid is making the fear worse by adding to it with even scarier thoughts. Stop yourself from spiraling with the fear and choose a more constructive approach. William James wisely said, \u201CThe greatest weapon against fear is your ability to choose one thought over another.\u201D By consciously choosing to calmly observe your fear, rather than adding scary thoughts to it, you empower yourself to manage and overcome it effectively." },
+      { q: "Think about a time when you were afraid. What thought drove the fear? What did you do?", a: "Write down a fear that you have and think about how likely it is to actually happen. Is this fear based on reality, or is it more of an exaggerated worry? Imagine what you would do if your fear came true and how you will handle it. Then, decide if it\u2019s something you should avoid altogether or if you want to face it head-on, trusting in your ability to manage the situation. Facing your fears can sometimes help you grow and feel more confident in yourself." },
+      { q: "What role do other people play in helping you manage or overcome your fears?", a: "Friends (or adults) can offer support by listening to your worries and sharing their own experiences, which helps you feel less alone. You will be surprised about how many people share your fear. Friends, relatives, mentors and others can provide advice and ideas for dealing with fear. They often have more experience and can help you think through what\u2019s realistic and what\u2019s not. Don\u2019t feel like you have to do everything alone. Reach out and get support \u2013 it\u2019s a smart thing to do." },
+      { q: "How did you feel after you successfully faced a fear? What did that experience teach you?", a: "One thing you might have learned is that taking small steps can help you deal with fear. Sometimes, the challenge can feel huge and overwhelming but breaking it down and focusing on just the first step can make it easier. And you don\u2019t have to figure out the step by yourself either\u2014ask others for ideas and support when you need it. Taking things one step at a time can make a big difference." },
+      { q: "What fears are you unable to overcome? What held you back?", a: "Feel the fear and do it anyway. Instead of letting fear dictate your actions and decisions, you take charge of how you respond to it. When fear controls you, it can paralyze you, leading to avoidance, anxiety, or irrational decisions. However, when you control fear, you acknowledge its presence, understand its purpose, and use it as a tool for growth and protection. First step: With the attitude of \u2018Feel the fear and do it anyway\u2019 think about one fear you can face head-on and take a small step toward overcoming it." },
+      { q: "What past experiences help you to manage fear that you face today?", a: "Write down some challenges you\u2019ve faced before. What strengths did you use to get through them? What actions did you take that worked? And what lessons did you learn from those experiences? Next time you face something tough, try to remember what worked in the past and use those same strategies to help with the new situation." },
+      { q: "How did your mindset or attitude towards fear change as you have grown older?", a: "\u201CBelieve you can, and you\u2019re halfway there.\u201D \u2014 Theodore Roosevelt. When faced with something new, it\u2019s natural to feel uncertain or hesitant, but trusting in your capabilities allows you to approach the unknown with a sense of confidence. The experiences, strengths, and problem-solving skills you\u2019ve developed already in your life will help you succeed in new challenges. By trusting your capabilities, you shift your focus from the potential difficulties of the unknown to the skills you already possess. This mindset encourages you to take on new opportunities with a positive attitude, knowing that even if things don\u2019t go as planned, you have the ability to figure things out." },
+      { q: "What internal dialogue or self-talk do you use during difficult moments?", a: "Make sure that your self-talk supports managing the fear rather than making it worse. When you face a fear a first step is to remember that fear isn\u2019t a \u2018bad\u2019 thing. It is there to protect you. Analyze the situation in a calm way. Remember that there are many times in your life that you have already accomplished difficult things. Trust that you have the capability to handle this. Now visualize what you want to happen \u2013 the successful outcome. And now, with courage, take that first step." },
+      { q: "When you felt afraid, what physical sensations did you notice?", a: "When you\u2019re afraid, your body goes into \u201Cfight or flight\u201D mode, releasing stress hormones like adrenaline and cortisol. These hormones can make it harder to concentrate, solve problems, or think logically. Pay attention to the signs your body is giving you. Is your heart racing? Are your muscles tense? You need to return your body to a calm state so that you can think clearly again. Taking slow, deep breaths, and relaxing tense muscles can help return your body to a calm state." },
+      { q: "How does technology and social media impact your fears?", a: "Take breaks from technology in your daily life to stay connected to the present moment. How would you do this? E.g. Block a specific time every day you are separated from your technology. Or get off a social media platform for a period of time." },
+      { q: "Think of a fear you had recently. Did any of those fears come true? What did you learn from that?", a: "Sometimes people get really scared about things before they happen. The brain jumps to the worst-case scenario, even when most of the time the things you worry about don\u2019t happen. To stop making things bigger in your head, it helps to break down the situation and think logically about it. Ask yourself, \u201CWhat\u2019s the worst that could really happen?\u201D and then compare that to what\u2019s actually likely to happen. Most of the time, you\u2019ll realize the worst-case scenario is pretty unlikely. Try and be realistic about what will happen rather than blow things out of proportion." }
+    ]
+  },
+  {
+    name: "Embracing Adaptability",
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 0 1 6 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>',
+    questions: [
+      { q: "Describe a situation where you had to quickly adapt to unexpected changes? How did you handle it?", a: "Use these feelings to understand how you handle changes. What are some ways to improve your response next time." },
+      { q: "We often have expectations of something before it happens. What were your expectations and how did reality differ from that?", a: "Negative feelings can emerge when there is a difference between what you expect to happen and what happens in reality. Is there a benefit to having expectations? Could you have goals/plans without expectations? Try not expecting anything before you go into a situation." },
+      { q: "When have you struggled to adapt to a change? How did you overcome these struggles?", a: "Write down one thing that helped you get through the struggle and use that technique next time. In what other ways will you adapt more effectively?" },
+      { q: "In what ways does your ability to adapt to change help or hinder how effectively your team/group works together?", a: "Remember that your behaviour always has an impact on others. How do you want to change your adaptability to ensure that you are even more effective in a team setting?" },
+      { q: "How do you balance the need for flexibility with the need to maintain certain routines or goals?", a: "Practice being adaptable with your routine, or how a task is done, but firm with your goals. You don\u2019t want to abandon good goals just to be adaptable. Where will you apply this?" },
+      { q: "How do you balance the need for being adaptable while at the same time ensuring your own needs are met?", a: "Take a look at your behaviour across many situations. Do you give in too much? Do you get your way too much? There needs to be a balance between the two. What action will you take to improve the balance between having your needs met and being adaptable?" },
+      { q: "Describe a time when being adaptable led to a better outcome than sticking to the original plan?", a: "Write down a list of tips and suggestions that helped you be adaptable and plan to use them in future situations." },
+      { q: "Remember a time when you were too adaptable and didn\u2019t get what you needed, or too firm and other people gave in. What was the underlying thought or emotion or belief? Is that thought serving you well?", a: "Sometimes people are afraid to stand up for what they want because they are afraid people won\u2019t like them. Or they are afraid there will be conflict. If you have a fear that causes you to be too adaptable figure out an action you will take to become more effective." },
+      { q: "What personal values guide your decisions and actions that you won\u2019t compromise when things change? (e.g., Values are things like \u2018always do what I say I will do\u2019, \u2018being honest\u2019, \u2018helping others\u2019, \u2018having high expectations of self\u2019 and many more.)", a: "Write down these values and plan how you will stay true to them in the future. It is important to know what is important to you and stay true to it." },
+      { q: "When were you too adaptable and didn\u2019t stand up for what you thought was the right decision in a group situation? What held you back?", a: "Write down what stopped you from speaking up and plan how you will assert yourself next time." },
+      { q: "How do you typically think and feel when something changes (e.g., do you see it as terrible, great, threatening, or natural)?", a: "When you encounter a change, look for the positive (e.g. the opportunity, possible growth and learning). Embrace the change and imagine what you DO want to happen rather than imaging the worst." },
+      { q: "How does your self-confidence and belief in your abilities affect how well you adapt to new situations?", a: "Create a list of positive affirmations about yourself and your abilities. Review them regularly to build your confidence when facing new situations." }
+    ]
+  },
+  {
+    name: "Developing Your Leadership",
+    icon: '<svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>',
+    questions: [
+      { q: "When you have worked with a group what have you done to help the group succeed (e.g., providing new ideas, resolving a conflict, volunteering to do a task)? How did you feel when doing these things?", a: "Identify a strength that you have that helped a group. In the next month, use this strength in another situation." },
+      { q: "Describe a time when you had to influence or motivate others. What did you do to help others keep going or stay positive?", a: "To be able to influence or motivate someone you need to understand their side first. Ask them two questions about their views to deepen your understanding. Do this before you share your own opinion. By listening first, they feel heard and understood, making them more open to your ideas." },
+      { q: "How did you balance listening to others\u2019 ideas with sharing your own ideas as a leader?", a: "Sometimes we hold back sharing our ideas for fear of being judged or being wrong. But your perspective is valuable and unique. A good first step is to be brave and share one thought during the next discussion." },
+      { q: "What feedback have you received about your leadership when you are in a group?", a: "Pick one word you want people to use to describe you as a leader. Do you want to be seen as collaborative? Positive? Creative? Action-driven? Think about what actions or behaviors you can show to demonstrate that word." },
+      { q: "When were you not sure about your leadership abilities? What made you doubt yourself, and how did you, or will you, deal with those doubts?", a: "Talk positively to yourself to manage doubt. Encourage yourself, in the same way you would encourage a friend. Be your own best friend. Or remind yourself of a success you\u2019ve had in the past and feel that confidence." },
+      { q: "How do you ensure that all team members feel included, valued, and are able to contribute when you are leading?", a: "Ask someone in the group who\u2019s quiet to share their thoughts." },
+      { q: "How did, or will, you handle conflicts or disagreements within a group?", a: "Speaking calmly yourself will help. You can bring calmer energy by asking questions and repeating what others have said to show you understand (even if you don\u2019t agree with them). If emotions are high, you could suggest taking a short break to cool down and return to the discussion with clearer minds." },
+      { q: "What have you learned about your strengths and areas to improve as a leader when you have worked in a group?", a: "Identify one strength that you demonstrate when showing leadership in a group. How can you make that strength even stronger? Ask another person for their ideas too and then choose one action. Commit to making that change, get feedback and keep getting stronger." },
+      { q: "What leadership qualities do you like or dislike in others when you are working in a group? How does that influence your own style?", a: "Watching how others lead can help you learn what works and what doesn\u2019t. Once a day pay attention to what others do and notice how it affects the group. Pick one thing that you want to do differently in your own leadership style." },
+      { q: "What have you learned about the effectiveness of having a single leader vs. sharing leadership among people in the group?", a: "Be aware of what is happening in the group. Is one person leading? Are you holding back from leading? Practice being aware of what is happening in the group, and stepping up when needed, and stepping back when others are leading." },
+      { q: "What behaviours or actions show good leadership to you?", a: "Google what makes a good leader and decide what kind of leader you would like to be. Get feedback on that plan from someone you trust and choose one action to work to that goal." },
+      { q: "What words would you like others to use to describe your leadership style?", a: "Set a goal to show one leadership quality you want to be known for. Here are some ideas \u2013 but use your own. Examples: Listening to other\u2019s ideas, staying calm under pressure, making people feel included, owning mistakes, helping others, setting a positive example." }
+    ]
+  }
+];
+
+const CAT_COLORS = ['var(--cat-0)', 'var(--cat-1)', 'var(--cat-2)', 'var(--cat-3)', 'var(--cat-4)', 'var(--cat-5)', 'var(--cat-6)'];
+
+let currentCatIdx = null;
+let currentQIdx = null;
+
+const $ = id => document.getElementById(id);
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function renderCategories() {
+  const grid = $('category-grid');
+  const randomIcon = '<svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>';
+  grid.innerHTML = DATA.map((cat, i) => `
+    <div class="category-card cat-${i}" data-idx="${i}">
+      <div class="icon">${cat.icon}</div>
+      <div class="name">${cat.name}</div>
+    </div>
+  `).join('') + `
+    <div class="category-card cat-random" data-action="random">
+      <div class="icon">${randomIcon}</div>
+      <div class="name">Choose a Random ReflAction</div>
+    </div>
+  `;
+
+  grid.querySelectorAll('.category-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (card.dataset.action === 'random') {
+        currentCatIdx = Math.floor(Math.random() * DATA.length);
+        currentQIdx = Math.floor(Math.random() * DATA[currentCatIdx].questions.length);
+        renderQuestionList();
+        showView('list-view');
+        openModal();
+      } else {
+        currentCatIdx = parseInt(card.dataset.idx);
+        renderQuestionList();
+        showView('list-view');
+      }
+    });
+  });
+}
+
+const CAT_LIGHT_COLORS = ['var(--cat-0-light)', 'var(--cat-1-light)', 'var(--cat-2-light)', 'var(--cat-3-light)', 'var(--cat-4-light)', 'var(--cat-5-light)', 'var(--cat-6-light)'];
+
+function renderQuestionList() {
+  const cat = DATA[currentCatIdx];
+  const header = $('list-sticky-header');
+  header.style.background = CAT_COLORS[currentCatIdx];
+
+  $('list-title').textContent = cat.name;
+  $('list-icon').innerHTML = cat.icon;
+
+  const list = $('question-list');
+  list.innerHTML = cat.questions.map((item, i) => `
+    <div class="question-item" data-idx="${i}">
+      <div class="question-row">
+        <span class="q-number">${i + 1}.</span>
+        <span class="q-text">${item.q}</span>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.question-item').forEach(card => {
+    card.addEventListener('click', () => {
+      currentQIdx = parseInt(card.dataset.idx);
+      openModal();
+    });
+  });
+}
+
+function openModal() {
+  const cat = DATA[currentCatIdx];
+  const item = cat.questions[currentQIdx];
+
+  $('modal-cat-label').innerHTML = cat.icon + cat.name;
+  $('modal-question').textContent = `${currentQIdx + 1}. ${item.q}`;
+  $('learning-action-text').textContent = item.a;
+  $('learning-action').classList.remove('visible');
+  $('reveal-btn').style.display = '';
+  $('ensure-btn').classList.remove('visible');
+  $('ensure-btn').style.display = '';
+  $('ensure-content').classList.remove('visible');
+
+  // Set category-tinted background
+  const modalCard = $('modal-overlay').querySelector('.modal-card');
+  modalCard.style.setProperty('--modal-card-bg', CAT_LIGHT_COLORS[currentCatIdx]);
+  modalCard.style.setProperty('--modal-card-border', CAT_COLORS[currentCatIdx]);
+
+  $('modal-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  modalCard.scrollTop = 0;
+}
+
+function closeModal() {
+  $('modal-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Event listeners
+$('random-cat-btn').addEventListener('click', () => {
+  currentQIdx = Math.floor(Math.random() * DATA[currentCatIdx].questions.length);
+  openModal();
+});
+
+$('list-back-btn').addEventListener('click', () => {
+  showView('home-view');
+});
+
+$('modal-close').addEventListener('click', closeModal);
+
+$('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === $('modal-overlay')) closeModal();
+});
+
+$('reveal-btn').addEventListener('click', () => {
+  $('learning-action').classList.add('visible');
+  $('reveal-btn').style.display = 'none';
+  $('ensure-btn').classList.add('visible');
+});
+
+$('ensure-btn').addEventListener('click', () => {
+  $('ensure-content').classList.add('visible');
+  $('ensure-btn').style.display = 'none';
+});
+
+$('prev-btn').addEventListener('click', () => {
+  const total = DATA[currentCatIdx].questions.length;
+  currentQIdx = (currentQIdx - 1 + total) % total;
+  openModal();
+});
+
+$('next-btn').addEventListener('click', () => {
+  const total = DATA[currentCatIdx].questions.length;
+  currentQIdx = (currentQIdx + 1) % total;
+  openModal();
+});
+
+$('random-modal-btn').addEventListener('click', () => {
+  currentQIdx = Math.floor(Math.random() * DATA[currentCatIdx].questions.length);
+  openModal();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('modal-overlay').classList.contains('active')) closeModal();
+});
+
+renderCategories();
+</script>
+</body>
+</html>
